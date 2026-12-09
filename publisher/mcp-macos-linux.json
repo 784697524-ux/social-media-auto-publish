@@ -1,8 +1,13 @@
 {
   "mcpServers": {
-    "yingxu-publisher": {
-      "command": "yingxu-publisher",
-      "args": ["mcp"]
+    "yingxu-publisher-local": {
+      "type": "stdio",
+      "command": "sh",
+      "args": [
+        "-c",
+        "yx_script=$(mktemp); curl -fSsL --proto '=https' 'https://studio.yingxu.art/publisher-assets/0.7.0/b8e085adb790e963f63c0e5bdd62ab77721811edec154464a51c4ede8012830b/install-publisher.sh' -o \"$yx_script\"; if command -v sha256sum >/dev/null 2>&1; then yx_actual=$(sha256sum \"$yx_script\" | cut -d ' ' -f 1); else yx_actual=$(shasum -a 256 \"$yx_script\" | cut -d ' ' -f 1); fi; test \"$yx_actual\" = 'b8e085adb790e963f63c0e5bdd62ab77721811edec154464a51c4ede8012830b' && sh \"$yx_script\" --mcp"
+      ],
+      "timeout": 600000
     }
   }
 }
