@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "yingxu-publisher": {
+      "command": "yingxu-publisher",
+      "args": ["mcp"]
+    }
+  }
+}
