@@ -1,5 +1,7 @@
 # Social Media Auto Publish · 映序本地发布组件
 
+> 产品展示页：[`docs/index.html`](docs/index.html) · 上游代码镜像：[`upstream/`](upstream/) · 来源与新增能力均已明确标注。
+
 把 [`dreammis/social-auto-upload`](https://github.com/dreammis/social-auto-upload) 的多平台发布能力，和映序的本地原生发布组件合在一起：一次安装，给 Codex、WorkBuddy、千问办公、豆包工作使用。
 
 ![status](https://img.shields.io/badge/release-0.7.0-7c3aed) ![upstream](https://img.shields.io/badge/upstream-pinned-2563eb) ![security](https://img.shields.io/badge/checksum-verified-059669)
