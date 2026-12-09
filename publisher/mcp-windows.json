@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "yingxu-publisher": {
+      "command": "%LOCALAPPDATA%\\Yingxu\\publisher-native\\bin\\yingxu-publisher.exe",
+      "args": ["mcp"]
+    }
+  }
+}
