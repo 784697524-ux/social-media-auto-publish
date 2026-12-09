@@ -1,67 +1,69 @@
-# social-media-auto-publish
+# Social Media Auto Publish · 映序本地发布组件
 
-面向 Codex 的社媒自动发布技能包。它只提交已经获准的成片和文案；不生成、裁切、加字幕、替换音轨或修改视频文件，也不保存账号密码、Cookie、二维码、浏览器 Profile 或发布回执。
+把 [`dreammis/social-auto-upload`](https://github.com/dreammis/social-auto-upload) 的多平台发布能力，和映序的本地原生发布组件合在一起：一次安装，给 Codex、WorkBuddy、千问办公、豆包工作使用。
 
-## 当前发布入口
+![status](https://img.shields.io/badge/release-0.7.0-7c3aed) ![upstream](https://img.shields.io/badge/upstream-pinned-2563eb) ![security](https://img.shields.io/badge/checksum-verified-059669)
 
-| 平台 | 首选入口 | 交付边界 |
+## 这次整合了什么
+
+| 能力 | 入口 | 说明 |
 | --- | --- | --- |
-| 抖音本地生活 / 挂位置 | `publish-batch` | 一条作品一个清单项；核账号、AI 声明、竖封面、国内 POI 和新作品回执；可导出短视频链接。 |
-| 小红书视频笔记 | `social` | 清单式提交，核本人创作端昵称、文案、话题、AI 声明和默认封面。 |
-| 微信视频号 | `social` | 清单式提交，核视频号 ID；正文必须披露 AI 生成，并处理“直接发表”确认。 |
-| 快手视频 | `social` | 清单式提交，核创作端昵称、组合文案和 AI 生成披露。 |
-| B 站视频 | `social` | 清单式提交，核数字 UID、分区、标签和 AI 声明；短信验证须由账号所有者完成。 |
-| 优兔（YouTube） | `sau youtube` | runtime 原生单视频入口；不属于当前 `social` 清单适配器的实发范围。 |
+| 上游多平台发布 | `social` / `sau` | 抖音、快手、小红书、视频号、B 站、YouTube 等，保留上游原始能力 |
+| 抖音本地生活 | `publish-batch` | 批量上传、断点状态、账号绑定、幂等防重复 |
+| 抖音挂位置 | `location` | 位置是 POI 标签；提交前核对名称/地址，不能当作团购证明 |
+| 抖音挂商品 | `product` | 使用商品 ID 和精确商品字段；与位置字段互斥 |
+| 原生安装 | `publisher` | 下载 SHA-256 锁定的原生二进制，不要求用户预装 Python、Node 或 OpenCLI |
+| MCP 客户端 | `publisher/mcp-*.json` | 可接入 Codex、WorkBuddy、千问办公、豆包工作 |
 
-完整命令、清单模板、登录和回执语义见 [最新 CLI 指南](references/latest-cli.md)。
+上游源码固定在 [`ea113097bd14956975129f0008ecccd221d02218`](https://github.com/dreammis/social-auto-upload/tree/ea113097bd14956975129f0008ecccd221d02218)，见[能力对照表](references/upstream-capability-matrix.md)。
 
-## 抖音自动挂位置
+## 新用户安装
 
-抖音的国内 POI 是**位置标签**，不等于绑定可购买的团购商品；一条清单只能使用 `location` 或 `product`，不能同时填写。现行位置发布使用 `publish-batch`：
+macOS / Linux：
 
 ```bash
-bin/yingxu-publish publish -- publish-batch \
-  --manifest /absolute/path/douyin-poi.json \
-  --state-dir /absolute/path/douyin-poi-state \
-  --account <本地账号别名> \
-  --expected-account <创作者主页显示的抖音号>
+curl -fSsL --proto '=https' \
+  'https://studio.yingxu.art/publisher-assets/0.7.0/b8e085adb790e963f63c0e5bdd62ab77721811edec154464a51c4ede8012830b/install-publisher.sh' \
+  -o /tmp/yingxu-install.sh && sh /tmp/yingxu-install.sh
 ```
 
-该命令会在同一浏览器会话中选择“添加标签 → 位置 → 带货模式 → 国内”，检索完整商场/门店 POI、读回选择结果，并在一次发布点击后核对新作品回执。重跑相同清单和状态目录会跳过已核验提交；结果不明时停止，不换目录重传。
+Windows PowerShell：
 
-`sau douyin upload-video --location ...` 和本仓库的 patch 保留给旧调用方；不要把它当作新的批量回执入口。详见 [抖音 POI 与团购商品](references/latest-cli.md#抖音-poi-与团购商品)。
-
-## 安装与运行环境
-
-当前映序发布环境默认使用：
-
-```text
-$HOME/.briefrun/publisher/runtime
+```powershell
+irm https://studio.yingxu.art/publisher-assets/0.7.0/7bfa7eb921a5b6298e9994e0f006c39777a26bba65a07b6800f4387ba908009b/install-publisher.ps1 | iex
 ```
 
-可用 `SOCIAL_AUTO_UPLOAD_HOME` 指向账号所有者自己的独立 runtime。运行环境与账号授权按映序的可移植安装流程准备；仓库不应复制其他人的浏览器数据。
+安装器会按系统架构下载并校验原生组件；不需要另行导入发布包。需要 MCP 时运行 `yingxu-publisher mcp`，配置模板见 [`publisher/`](publisher/)。
 
-旧版 `social-auto-upload` runtime 的默认路径 `$HOME/.openclaw/workspace/social-auto-upload` 仍可通过 `SOCIAL_AUTO_UPLOAD_HOME` 显式指定，但它没有自动获得新的 `social` 和 `publish-batch` 契约。
+## 抖音位置与商品
 
-本仓库用 `bin/yingxu-publish` 转交已安装的映序 `briefrun-director` 发布 CLI。默认查找 `~/.codex/skills/briefrun-director`；非默认安装位置设置 `BRIEFRUN_DIRECTOR_HOME`，已验证的 Python 解释器设置 `BRIEFRUN_PYTHON`。
+位置和商品只能二选一，不能为了“同时挂载”把两个字段塞进同一个请求。可复制的请求骨架见 [`publisher/request.example.json`](publisher/request.example.json)。
 
-## 安全发布原则
-
-- 只有已明确指定作品、目标平台、账号和本次发布授权时才上传。
-- 发布前若结果不明，先读本地状态/回执和平台作品列表，绝不靠再次上传“试一下”。
-- `--dry-run` 只做离线校验；`--prepare-only` 只填写编辑器，都不代表已发布。
-- 发布回执证明提交，不证明审核通过、公开可见、播放正常或团购可购买；这些是独立核验项。
-- 平台登录、短信和验证码由账号所有者在自己的浏览器完成。
-
-## 仓库结构
-
-```text
-social-media-auto-publish/
-  SKILL.md
-  references/latest-cli.md
-  skills/
-  scripts/
-  patches/                 # 仅旧版 sau 的兼容补丁
+```json
+{
+  "platform": "douyin",
+  "file": "./approved.mp4",
+  "title": "已审核标题",
+  "authorized": true,
+  "location": {"name": "运行时传入的 POI", "address": "运行时核对的地址"},
+  "product": null
+}
 ```
 
-保留 [USAGE.md](USAGE.md) 作为旧版 `sau` 兼容说明；新项目请以 [最新 CLI 指南](references/latest-cli.md) 为准。
+商品模式把 `location` 设为 `null`，并提供 `product.id`、`title`、`search`、`price`、`stores`、`promotion_title`。公开仓库不写死用户的真实位置或商品 ID；实际值只在用户明确授权的任务中传入。
+
+## 安全边界
+
+- 只有用户明确授权才提交；不确定状态只查询，不重试提交。
+- 视频和封面在提交前做 SHA-256 校验；状态目录持久化，避免重复投稿。
+- 不保存 Cookies、二维码、账号密码或平台 Token；认证由本机客户端完成。
+- 位置是标签，不等于商品/优惠已挂载；商品字段必须逐项核对。
+
+详细命令、迁移说明和平台矩阵：
+
+- [`SKILL.md`](SKILL.md) — 智能体路由规则
+- [`USAGE.md`](USAGE.md) — 安装、MCP 与请求示例
+- [`references/latest-cli.md`](references/latest-cli.md) — 0.7.0 CLI 参考
+- [`references/upstream-capability-matrix.md`](references/upstream-capability-matrix.md) — 上游能力对照
+
+MIT © upstream authors. 本仓库的映序适配层仅负责本地运行、字段校验和幂等提交。
