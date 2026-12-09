@@ -1,0 +1,17 @@
+{
+  "platform": "douyin",
+  "operation": "publish",
+  "authorized": true,
+  "account": "default",
+  "expected_account": "default",
+  "file": "./approved.mp4",
+  "source_sha256": "填入实际文件 SHA-256",
+  "cover": "./cover.png",
+  "cover_sha256": "填入实际封面 SHA-256",
+  "title": "已审核标题",
+  "description": "已审核正文",
+  "tags": ["本地生活"],
+  "location": {"name": "运行时传入的 POI", "address": "运行时核对的地址"},
+  "product": null,
+  "exclude_aweme_ids": []
+}
