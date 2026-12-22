@@ -6,6 +6,14 @@
 
 ![status](https://img.shields.io/badge/release-0.7.0-7c3aed) ![upstream](https://img.shields.io/badge/upstream-pinned-2563eb) ![security](https://img.shields.io/badge/checksum-verified-059669)
 
+## 四平台桌面发布 2.6.0
+
+桌面源码和使用说明位于 [four-platform-publisher](four-platform-publisher/README.md)。支持抖音、快手、微信视频号和 B 站，各平台选择填表、发布或恢复识别内容，再点一次「执行」。标题最多 15 字，话题最多 5 个，支持直接输入 #话题。
+
+本版修复抖音新版位置候选列表的首条选择，并调整视频号对同系列不同标题剧集的查重。已有上传或提交记录继续防重。桌面版与下方 0.7.0 原生组件分别版本管理，现有安装地址保持原版。
+
+下载 [macOS 应用与源码包](https://github.com/784697524-ux/social-media-auto-publish/releases/tag/four-platform-v2.6.0)，依赖与运行方法见[桌面使用说明](four-platform-publisher/使用说明.md)。112 项 Node 测试、80 项 Python 测试及浏览器模拟通过，本版未执行四端真实投稿验收。
+
 ## 这次整合了什么
 
 | 能力 | 入口 | 说明 |

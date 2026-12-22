@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四平台发布</title>
+<link href="/style.css" rel="stylesheet">
+</head>
+<body>
+<main>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#165b48"/><path d="M10 19L26 10l-5 17-4-7z" fill="white"/><path d="M17 20l9-10" stroke="#165b48"/></svg><h1>四平台发布</h1><small>2.6.0</small></div>
+<button id="check">检查登录状态</button></header>
+<div id="error" role="alert" hidden></div><div id="login" hidden aria-live="polite"></div>
+<section id="source">
+  <label for="dir">素材文件夹</label>
+  <div class="row"><input id="dir" placeholder="粘贴本机文件夹路径，或点击右侧选择" spellcheck="false"><button id="pick">选择文件夹</button><button id="scan" class="main">识别素材</button></div>
+  <div id="overview" hidden>
+    <div id="mediaOverview">
+      <div id="previewBox"><div id="player"></div><button id="enlarge" hidden>放大预览</button></div>
+      <div id="mediaInfo">
+        <div id="packageName"></div><div id="video"></div>
+        <p id="metadata"></p><p id="previewNote" role="status"></p>
+        <div id="aiPanel"><label><input type="checkbox" id="aiToggle">AI 生成内容</label><span id="aiNote"></span></div>
+        <details id="scanDetails"><summary>查看识别说明</summary><div id="warnings"></div></details>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="empty"><h2>选择资料包或其中的 01 成片文件夹</h2><p>自动关联同级的 02 封面和 03 文案。也可选择视频与文案放在一起的文件夹。</p><p>在本机预览成片和封面，切换平台核对文案。识别素材不会上传文件。</p></section>
+<div id="workspace" hidden>
+  <div id="bar">
+    <h2>平台与文案</h2><span id="busy"></span>
+    <button id="dry">离线检查</button>
+    <button id="clearJobs" disabled>清空发布状态</button>
+  </div>
+  <div id="clearResult" class="success" role="status" hidden></div>
+  <nav id="tabs"></nav>
+  <div id="receiptSummary" hidden></div>
+  <section id="editor"></section>
+  <section id="batch">
+    <div><h2 id="count">多平台操作</h2><p id="scope" aria-live="polite"></p><p id="batchNeeds"></p></div>
+    <button class="main" id="execute" disabled>执行</button>
+  </section>
+  <section id="progress" hidden><h2>最近一次操作</h2><div id="logs" role="status"></div></section>
+</div>
+<footer>仅填表会上传并停在编辑页。发布会自动提交。恢复识别内容只在本机生效。</footer>
+</main>
+<dialog id="movieDialog" aria-labelledby="movieName">
+  <div class="row"><b id="movieName"></b><form method="dialog"><button autofocus>关闭预览</button></form></div>
+  <video id="largeMovie" controls playsinline preload="metadata" aria-label="放大成片预览"></video>
+</dialog>
+<dialog id="manualDialog" aria-labelledby="manualHeading" aria-describedby="manualHint">
+  <h2 id="manualHeading">登记本人已核对的结果</h2>
+  <div id="manualWork"></div>
+  <p id="manualHint">仅更新本地防重记录，保留原回执。请先在对应账号的作品管理中核对这条视频。</p>
+  <div id="nativeTitleRow" hidden><label for="nativeTitle">平台上的作品标题</label>
+    <input id="nativeTitle" maxlength="200" placeholder="核对后填写实际投稿标题"></div>
+  <label for="manualStatus">平台显示的状态</label>
+  <select id="manualStatus">
+    <option value="">请选择已核实的状态</option>
+    <option value="listed">已提交并列出，审核未知</option>
+    <option value="reviewing">审核中</option>
+    <option value="accepted">平台已受理，审核状态未知</option>
+    <option value="published">已发布</option>
+  </select>
+  <label id="manualAckLabel"><input id="manualAck" type="checkbox">我已核对账号和作品，确认该稿已提交。登记后锁定该平台，不能通过清空状态重发。</label>
+  <div class="ops">
+    <button id="manualCancel" autofocus>取消</button>
+    <button id="manualSave" class="main" disabled>仅登记到本机</button>
+  </div>
+</dialog>
+<dialog id="clearDialog" aria-labelledby="clearHeading" aria-describedby="clearWarning">
+  <h2 id="clearHeading">清空这条视频的发布状态？</h2>
+  <p id="clearVideo"></p>
+  <div id="clearStates"></div>
+  <p id="clearWarning"></p>
+  <p>先备份本地记录，保留素材、当前文案和平台作品。重新发布前请核对原页面，以免重复投稿。</p>
+  <div class="ops">
+    <button id="clearCancel" autofocus>取消</button>
+    <button id="clearOne">仅清空当前平台</button>
+    <button id="clearAll">清空四个平台</button>
+  </div>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body></html>

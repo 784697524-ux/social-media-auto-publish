@@ -10,3 +10,14 @@ logs/
 *_frames/
 *.mp4
 *.mov
+
+# Desktop build output and local state
+**/.qa/
+**/.backup/
+**/outputs/
+*.app/
+*.dmg
+*.zip
+.env
+.env.*
+!.env.example

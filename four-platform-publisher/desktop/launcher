@@ -1,0 +1,153 @@
+#!/bin/bash
+# 四平台发布 · 应用入口
+#
+# 首次运行自动安装 launchd 常驻服务，之后由系统管理：
+#   - 开机自动启动
+#   - 崩溃自动重启
+#   - 不依赖任何终端会话
+
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APPROOT="$HERE/../Resources"
+LOG="$APPROOT/app.log"
+PLIST="$HOME/Library/LaunchAgents/com.yintai.multi.publish.plist"
+LABEL="com.yintai.multi.publish"
+
+notify_error() {
+  osascript -e "display dialog \"$1\" buttons {\"好\"} default button 1 with icon stop" 2>/dev/null
+}
+
+[ -d "$APPROOT/server" ] || { notify_error "应用文件缺失，请重新解压。"; exit 1; }
+
+# ---------- 找 node ----------
+NODE_BIN=""
+for c in "$(command -v node 2>/dev/null)" /opt/homebrew/bin/node /usr/local/bin/node; do
+  [ -n "$c" ] && [ -x "$c" ] && NODE_BIN="$c" && break
+done
+if [ -z "$NODE_BIN" ]; then
+  for c in "$HOME"/.nvm/versions/node/*/bin/node; do
+    [ -x "$c" ] && NODE_BIN="$c" && break
+  done
+fi
+[ -n "$NODE_BIN" ] || { notify_error "未找到 Node.js。\n\n请安装 Node.js 20+：\nhttps://nodejs.org/"; exit 1; }
+
+NODE_MAJOR=$("$NODE_BIN" --version | sed 's/v//' | cut -d. -f1)
+[ "$NODE_MAJOR" -ge 20 ] || { notify_error "Node.js 版本过低（$("$NODE_BIN" --version)），需要 20+"; exit 1; }
+
+# ---------- 拖入的文件夹 ----------
+DROP_DIR=""
+if [ $# -gt 0 ]; then
+  C="${1%/}"
+  [ -d "$C" ] && DROP_DIR="$C"
+fi
+
+# ---------- 服务探测 ----------
+service_alive() {
+  local p=""
+  if [ -f "$APPROOT/.port" ]; then
+    p=$(tr -d '[:space:]' < "$APPROOT/.port" 2>/dev/null)
+  fi
+  if [ -z "$p" ] && [ -f "$LOG" ]; then
+    p=$(grep -o 'MC_PORT=[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)
+  fi
+  [ -n "$p" ] || return 1
+  [[ "$p" =~ ^[0-9]+$ ]] || return 1
+  local result pid
+  result=$(curl --noproxy '*' -sf -m 2 "http://127.0.0.1:$p/api/health") || return 1
+  pid=$(cat "$APPROOT/.pid" 2>/dev/null)
+  if [[ "$result" == *'"version":"2.6.0"'* && "$result" == *'"pid":'"$pid"','* ]]; then
+    printf '%s' "$p"
+    return 0
+  fi
+  return 1
+}
+
+# ---------- 安装 launchd（无条件执行）----------
+install_launchd() {
+  mkdir -p "$HOME/Library/LaunchAgents" 2>/dev/null || return 1
+  [ -w "$HOME/Library/LaunchAgents" ] || return 1
+
+  local need=0
+  if [ ! -f "$PLIST" ]; then
+    need=1
+  elif ! grep -Fq "$APPROOT/server/index.mjs" "$PLIST" 2>/dev/null; then
+    need=1
+  fi
+  [ "$need" = "1" ] || return 0
+
+  cat > "$PLIST" <<PLISTEOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>$LABEL</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>$NODE_BIN</string>
+        <string>$APPROOT/server/index.mjs</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>$APPROOT</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>$LOG</string>
+    <key>StandardErrorPath</key>
+    <string>$LOG</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+</dict>
+</plist>
+PLISTEOF
+
+  launchctl unload "$PLIST" 2>/dev/null || true
+  launchctl load "$PLIST" 2>/dev/null || true
+  return 0
+}
+
+# 无论服务是否在跑，都先确保 launchd 装好
+install_launchd || true
+
+# ---------- 启动服务 ----------
+PORT=$(service_alive) || PORT=""
+
+if [ -z "$PORT" ]; then
+  # 先让 launchd 拉起
+  launchctl load "$PLIST" 2>/dev/null || true
+  launchctl start "$LABEL" 2>/dev/null || true
+
+  for i in $(seq 1 40); do
+    sleep 0.25
+    PORT=$(service_alive) || PORT=""
+    [ -n "$PORT" ] && break
+  done
+fi
+
+# launchd 没成功，直接启动兜底
+if [ -z "$PORT" ]; then
+  cd "$APPROOT" || exit 1
+  nohup "$NODE_BIN" "$APPROOT/server/index.mjs" > "$LOG" 2>&1 &
+  echo $! > "$APPROOT/.pid"
+  for i in $(seq 1 60); do
+    sleep 0.25
+    PORT=$(service_alive) || PORT=""
+    [ -n "$PORT" ] && break
+  done
+fi
+
+[ -n "$PORT" ] || { notify_error "服务启动失败。\n\n日志：$LOG"; exit 1; }
+
+# ---------- 打开界面 ----------
+if [ -n "$DROP_DIR" ]; then
+  ENC=$(printf '%s' "$DROP_DIR" | "$NODE_BIN" -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(encodeURIComponent(s)))")
+  open "http://127.0.0.1:$PORT/?dir=$ENC"
+else
+  open "http://127.0.0.1:$PORT"
+fi
